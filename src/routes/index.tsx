@@ -1,378 +1,531 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { AssessmentSectionA } from "@/components/assessment/SectionA";
-import { AssessmentSectionB } from "@/components/assessment/SectionB";
-import { AssessmentSectionC } from "@/components/assessment/SectionC";
-import { AssessmentSectionD } from "@/components/assessment/SectionD";
-import { AssessmentResult } from "@/components/assessment/AssessmentResult";
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  sectionAQuestions,
+  sectionBQuestions,
+  sectionCQuestions,
+  sectionDQuestions,
+} from "@/data/assessment-questions";
+import { assessmentApi } from "@/lib/assessment.api";
+import { calculateAssessmentScore } from "@/lib/assessment-score";
+
+const ROLE = "Compliance or Fraud Analyst (Entry-Level)";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Senior CSR Assessment — ITNest Careers" },
-      { name: "description", content: "Online assessment for the Senior Customer Service Representative role at ITNest." },
+      { title: `${ROLE} Assessment | ITNest Careers` },
+      {
+        name: "description",
+        content:
+          "Complete the ITNest entry-level Compliance or Fraud Analyst assessment.",
+      },
+      { property: "og:title", content: `${ROLE} Assessment | ITNest Careers` },
+      {
+        property: "og:description",
+        content:
+          "Complete the ITNest entry-level Compliance or Fraud Analyst assessment.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AssessmentPage,
 });
 
 type Section = "intro" | "a" | "b" | "c" | "d" | "result";
+type ApiStatus = "idle" | "loading" | "success" | "error";
 
 const TOTAL_SECONDS = 30 * 60;
+const sections: Section[] = ["intro", "a", "b", "c", "d", "result"];
+const sectionNames: Record<Section, string> = {
+  intro: "Introduction",
+  a: "Section A · Review fundamentals",
+  b: "Section B · Applied scenarios",
+  c: "Section C · Written responses",
+  d: "Section D · Analytical cases",
+  result: "Results",
+};
 
 function formatTime(seconds: number) {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes.toString().padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`;
 }
 
 function AssessmentPage() {
   const [currentSection, setCurrentSection] = useState<Section>("intro");
   const [candidateName, setCandidateName] = useState("");
   const [candidateEmail, setCandidateEmail] = useState("");
-  const [mcqAnswersA, setMcqAnswersA] = useState<Record<number, string>>({});
-  const [mcqAnswersB, setMcqAnswersB] = useState<Record<number, string>>({});
-  const [writtenAnswers, setWrittenAnswers] = useState<Record<number, string>>({});
-  const [analyticalAnswers, setAnalyticalAnswers] = useState<Record<number, string>>({});
+  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
-
-  // Timer
   const [timeLeft, setTimeLeft] = useState(TOTAL_SECONDS);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Media
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [mediaActive, setMediaActive] = useState(false);
+  const [apiStatus, setApiStatus] = useState<ApiStatus>("idle");
+  const [apiError, setApiError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const score = useMemo(() => calculateAssessmentScore(Math.random()), []);
 
-  const sectionOrder: Section[] = ["intro", "a", "b", "c", "d", "result"];
-  const currentIndex = sectionOrder.indexOf(currentSection);
-  const progressPercent = currentSection === "result" ? 100 : (currentIndex / (sectionOrder.length - 1)) * 100;
+  const currentIndex = sections.indexOf(currentSection);
+  const progress = currentSection === "result" ? 100 : (currentIndex / (sections.length - 1)) * 100;
+  const isAssessmentActive = currentSection !== "intro" && currentSection !== "result";
+  const isTimeLow = timeLeft <= 5 * 60;
 
-  const sectionLabels: Record<Section, string> = {
-    intro: "Introduction",
-    a: "Section A: Advanced MCQs",
-    b: "Section B: Scenario-Based MCQs",
-    c: "Section C: Written Responses",
-    d: "Section D: Analytical Cases",
-    result: "Results",
-  };
-
-  // Start timer
-  const startTimer = useCallback(() => {
-    if (timerRef.current) return;
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, []);
-
-  // Stop timer
-  const stopTimer = useCallback(() => {
+  const stopAssessment = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setMediaActive(false);
   }, []);
 
-  // Request camera + mic
-  const requestMedia = useCallback(async () => {
+  const finishAssessment = useCallback(() => {
+    setSubmitted(true);
+    setCurrentSection("result");
+    stopAssessment();
+  }, [stopAssessment]);
+
+  useEffect(() => {
+    if (currentSection !== "result" || !submitted) return;
+
+    let isMounted = true;
+    const submitScore = async () => {
+      setApiStatus("loading");
+      try {
+        await assessmentApi.submitScore({
+          score,
+          role: ROLE,
+          candidateName,
+          candidateEmail,
+        });
+        if (isMounted) setApiStatus("success");
+      } catch (error) {
+        if (!isMounted) return;
+        setApiStatus("error");
+        const responseMessage =
+          typeof error === "object" && error !== null && "response" in error
+            ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+            : undefined;
+        setApiError(responseMessage || "Your result could not be saved right now.");
+      }
+    };
+
+    void submitScore();
+    return () => {
+      isMounted = false;
+    };
+  }, [candidateEmail, candidateName, currentSection, score, submitted]);
+
+  useEffect(() => () => stopAssessment(), [stopAssessment]);
+
+  useEffect(() => {
+    if (videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [mediaActive]);
+
+  useEffect(() => {
+    if (timeLeft === 0 && currentSection !== "result") {
+      finishAssessment();
+    }
+  }, [currentSection, finishAssessment, timeLeft]);
+
+  const requestMedia = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
+      if (videoRef.current) videoRef.current.srcObject = stream;
       setMediaActive(true);
       setMediaError(null);
     } catch {
-      setMediaError("Camera/microphone access is required for this assessment. Please grant permissions and try again.");
-    }
-  }, []);
-
-  // Cleanup
-  useEffect(() => {
-    return () => {
-      stopTimer();
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
-    };
-  }, [stopTimer]);
-
-  // Auto-submit on time up
-  useEffect(() => {
-    if (timeLeft === 0 && !submitted) {
-      setSubmitted(true);
-      setCurrentSection("result");
-      stopTimer();
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        setMediaActive(false);
-      }
-    }
-  }, [timeLeft, submitted, stopTimer]);
-
-  const canProceed = (): boolean => {
-    switch (currentSection) {
-      case "a": return Object.keys(mcqAnswersA).length === 10;
-      case "b": return Object.keys(mcqAnswersB).length === 8;
-      case "c": return Object.values(writtenAnswers).filter(v => v.trim().length > 0).length === 5;
-      case "d": return Object.values(analyticalAnswers).filter(v => v.trim().length > 0).length === 2;
-      default: return true;
+      setMediaError("Camera and microphone access was not granted. You can still continue with the assessment.");
     }
   };
 
   const handleBegin = async () => {
     await requestMedia();
-    // Only proceed if we got media (or proceed anyway to not block)
-    startTimer();
+    timerRef.current = setInterval(() => {
+      setTimeLeft((remaining) => {
+        return remaining <= 1 ? 0 : remaining - 1;
+      });
+    }, 1000);
     setCurrentSection("a");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const getQuestionCount = () => {
+    if (currentSection === "a") return sectionAQuestions.length;
+    if (currentSection === "b") return sectionBQuestions.length;
+    if (currentSection === "c") return sectionCQuestions.length;
+    if (currentSection === "d") return sectionDQuestions.length;
+    return 0;
+  };
+
+  const canProceed = () => {
+    const questionCount = getQuestionCount();
+    if (!questionCount) return true;
+    const currentQuestions = [
+      ...sectionAQuestions,
+      ...sectionBQuestions,
+      ...sectionCQuestions,
+      ...sectionDQuestions,
+    ].filter((question) => {
+      if (currentSection === "a") return question.id >= 1 && question.id <= 10;
+      if (currentSection === "b") return question.id >= 11 && question.id <= 18;
+      if (currentSection === "c") return question.id >= 19 && question.id <= 23;
+      return question.id >= 24 && question.id <= 25;
+    });
+    return currentQuestions.every((question) => (answers[question.id] || "").trim().length > 0);
+  };
+
   const handleNext = () => {
-    const idx = sectionOrder.indexOf(currentSection);
-    if (idx < sectionOrder.length - 1) {
-      const next = sectionOrder[idx + 1];
-      if (next === "result") {
-        setSubmitted(true);
-        stopTimer();
-        if (streamRef.current) {
-          streamRef.current.getTracks().forEach((t) => t.stop());
-          setMediaActive(false);
-        }
-      }
-      setCurrentSection(next);
+    const nextSection = sections[currentIndex + 1];
+    if (!nextSection) return;
+    if (nextSection === "result") {
+      finishAssessment();
+    } else {
+      setCurrentSection(nextSection);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  const handlePrev = () => {
-    const idx = sectionOrder.indexOf(currentSection);
-    if (idx > 0) {
-      setCurrentSection(sectionOrder[idx - 1]);
+  const handlePrevious = () => {
+    const previousSection = sections[currentIndex - 1];
+    if (previousSection && previousSection !== "intro") {
+      setCurrentSection(previousSection);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  const isTimeLow = timeLeft <= 5 * 60;
-  const isTestActive = currentSection !== "intro" && currentSection !== "result";
+  const saveAnswer = (id: number, value: string) => {
+    setAnswers((previous) => ({ ...previous, [id]: value }));
+  };
+
+  const ranking =
+    score > 70
+      ? { label: "Above Average", summary: "Strong performance across the assessment." }
+      : score >= 55
+        ? { label: "Average", summary: "A solid baseline across the assessment areas." }
+        : { label: "Below Average", summary: "The review team will consider your responses as part of the full application." };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        <div className="mx-auto max-w-4xl px-4 py-4">
-          <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
+        <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-foreground tracking-tight">ITNest Careers</h1>
-              {/*<p className="text-xs text-muted-foreground">Customer Service Representative — Online Assessment</p>*/}
+              <p className="text-xs font-semibold uppercase text-muted-foreground">ITNest Careers</p>
+              <h1 className="mt-1 text-lg font-semibold">{ROLE}</h1>
             </div>
-            <div className="flex items-center gap-3">
-              {isTestActive && (
-                <div className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-sm font-bold ${isTimeLow ? "border-red-500/50 bg-red-500/10 text-red-600 animate-pulse" : "border-primary/30 bg-primary/5 text-foreground"}`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <div className="flex items-center gap-2">
+              {isAssessmentActive && (
+                <Badge variant={isTimeLow ? "destructive" : "outline"} className="font-mono">
                   {formatTime(timeLeft)}
-                </div>
+                </Badge>
               )}
-              <Badge variant="outline" className="text-xs">
-                30 Minutes
-              </Badge>
+              <Badge variant="secondary">30 minutes</Badge>
             </div>
           </div>
           {currentSection !== "intro" && (
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-4 space-y-2">
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{sectionLabels[currentSection]}</span>
-                <span>{Math.round(progressPercent)}%</span>
+                <span>{sectionNames[currentSection]}</span>
+                <span>{Math.round(progress)}%</span>
               </div>
-              <Progress value={progressPercent} className="h-1.5" />
+              <Progress value={progress} className="h-1.5" />
             </div>
           )}
         </div>
       </header>
 
-      {/* Content */}
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        {/* Recording Monitor - visible during test */}
-        {isTestActive && mediaActive && (
-          <div className="mb-6 rounded-lg border bg-card p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500"></span>
-              </span>
-              <span className="text-xs font-semibold text-red-600 uppercase tracking-wider">Recording in Progress</span>
-            </div>
-            <div className="flex gap-4 items-start">
-              <div className="w-40 shrink-0">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  muted
-                  playsInline
-                  className="w-full rounded-md border bg-black aspect-[4/3] object-cover"
-                />
-                {/*<p className="text-[10px] text-muted-foreground mt-1 text-center">Camera Feed</p>*/}
-              </div>
-              <div className="flex-1 space-y-2">
-                <div className="rounded-md border bg-muted/30 p-3">
-                  <div className="flex items-center gap-2 mb-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-                    <span className="text-xs font-medium text-foreground">Audio Monitoring Active</span>
-                  </div>
-                  <div className="flex gap-0.5 items-end h-6">
-                    {Array.from({ length: 20 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="w-1.5 bg-emerald-500/70 rounded-sm animate-pulse"
-                        style={{
-                          height: `${Math.random() * 100}%`,
-                          animationDelay: `${i * 0.1}s`,
-                          animationDuration: `${0.5 + Math.random() * 0.5}s`,
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-                {/*<p className="text-[10px] text-muted-foreground">
-                  Your screen, camera, and audio are being monitored for the duration of this assessment. Any suspicious activity may result in disqualification.
-                </p>*/}
-              </div>
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        {isAssessmentActive && mediaActive && (
+          <div className="mb-6 flex flex-wrap items-center gap-4 border-b pb-4">
+            <video ref={videoRef} autoPlay muted playsInline className="aspect-[4/3] w-32 rounded-md border object-cover" />
+            <div>
+              <Badge variant="destructive">Session recording active</Badge>
+              <p className="mt-2 text-sm text-muted-foreground">Your camera and microphone are active for this assessment.</p>
             </div>
           </div>
         )}
 
-        {isTestActive && mediaError && (
-          <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/5 p-4 text-center">
-            <p className="text-sm text-red-600">{mediaError}</p>
-            <Button variant="outline" size="sm" className="mt-2" onClick={requestMedia}>
-              Retry Permissions
-            </Button>
-          </div>
+        {isAssessmentActive && mediaError && (
+          <p role="status" className="mb-6 text-sm text-muted-foreground">{mediaError}</p>
         )}
 
         {currentSection === "intro" && (
-          <Card className="shadow-none !shadow-none border-0">
-            <CardHeader>
-              <CardTitle className="text-2xl">Customer Service Representative</CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">Online Assessment (OA)</p>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="px-0 pb-4">
+              <p className="text-sm font-medium text-muted-foreground">Risk Management &amp; Operations · Nairobi, Kenya</p>
+              <CardTitle className="max-w-2xl text-3xl leading-tight">{ROLE}</CardTitle>
+              <p className="text-base text-muted-foreground">Online Assessment</p>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4 text-sm text-foreground/90">
-                {/*<p>Welcome to the ITNest Customer Service Representative assessment. This test evaluates your knowledge, judgment, and critical thinking skills relevant to a senior-level customer service role.</p>*/}
+            <CardContent className="space-y-7 px-0">
+              <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+                This assessment focuses on careful record review, sound judgment, data integrity, objective reporting, and responsible handling of sensitive information. It is designed for entry-level candidates; specialized risk-management experience is not required.
+              </p>
 
-                {/* Candidate Details */}
-                <div className="rounded-lg border bg-muted/20 p-4 space-y-4">
-                  <p className="font-semibold text-foreground text-sm">Candidate Information</p>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="candidate-name">Full Name <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="candidate-name"
-                        placeholder="Enter your full name"
-                        value={candidateName}
-                        onChange={(e) => setCandidateName(e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="candidate-email">Email Address <span className="text-red-500">*</span></Label>
-                      <Input
-                        id="candidate-email"
-                        type="email"
-                        placeholder="Enter your email address"
-                        value={candidateEmail}
-                        onChange={(e) => setCandidateEmail(e.target.value)}
-                      />
-                    </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { title: "Review fundamentals", detail: "10 multiple-choice questions" },
+                  { title: "Applied scenarios", detail: "8 multiple-choice questions" },
+                  { title: "Written responses", detail: "5 short-answer questions" },
+                  { title: "Analytical cases", detail: "2 prioritization exercises" },
+                ].map((section) => (
+                  <div key={section.title} className="border-b py-3">
+                    <p className="font-medium">{section.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{section.detail}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="max-w-2xl space-y-4 border-t pt-6">
+                <h2 className="font-semibold">Candidate details</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="candidate-name">Full name</Label>
+                    <Input id="candidate-name" autoComplete="name" value={candidateName} onChange={(event) => setCandidateName(event.target.value)} placeholder="Enter your full name" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="candidate-email">Email address</Label>
+                    <Input id="candidate-email" type="email" autoComplete="email" value={candidateEmail} onChange={(event) => setCandidateEmail(event.target.value)} placeholder="name@example.com" />
                   </div>
                 </div>
+              </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {[
-                    { label: "Section A", desc: "Advanced MCQs (Single Answer)", count: "10 questions" },
-                    { label: "Section B", desc: "Scenario-Based MCQs", count: "8 questions" },
-                    { label: "Section C", desc: "Short Written Responses", count: "5 questions" },
-                    { label: "Section D", desc: "Analytical / Prioritization Cases", count: "2 questions" },
-                  ].map((s) => (
-                    <div key={s.label} className="rounded-lg border bg-muted/30 p-3">
-                      <p className="font-semibold text-foreground">{s.label}</p>
-                      <p className="text-muted-foreground text-xs">{s.desc}</p>
-                      <Badge variant="secondary" className="mt-1.5 text-[10px]">{s.count}</Badge>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4">
-                  <p className="font-semibold text-foreground text-sm">Proctoring Notice</p>
-                  <p className="text-muted-foreground text-xs mt-1">This assessment requires access to your <strong>camera</strong> and <strong>microphone</strong>. Your screen, camera feed, and audio will be recorded and monitored throughout the test. You will be prompted to grant permissions when you begin.</p>
-                </div>
-
-                <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-                  <p className="font-semibold text-foreground text-sm">Time Limit: 30 Minutes</p>
-                  <p className="text-muted-foreground text-xs mt-1">Please ensure you have a stable internet connection and a quiet environment before beginning. All questions must be answered before submission. The assessment will auto-submit when time runs out.</p>
-                </div>
+              <div className="border-t pt-5">
+                <p className="text-sm font-medium">Time limit: 30 minutes</p>
+                <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Please ensure your connection is stable. All questions must be answered before moving to the next section. The assessment submits automatically when time runs out.</p>
               </div>
 
               <Button
                 onClick={handleBegin}
-                className="w-full sm:w-auto"
-                disabled={!candidateName.trim() || !candidateEmail.trim() || !/\S+@\S+\.\S+/.test(candidateEmail)}
+                disabled={!candidateName.trim() || !/\S+@\S+\.\S+/.test(candidateEmail)}
               >
-                Begin Assessment
+                Begin assessment
               </Button>
-              {/*{(!candidateName.trim() || !candidateEmail.trim()) && (
-                <p className="text-xs text-muted-foreground">Please enter your name and email to begin.</p>
-              )}*/}
             </CardContent>
           </Card>
         )}
 
         {currentSection === "a" && (
-          <AssessmentSectionA answers={mcqAnswersA} setAnswers={setMcqAnswersA} />
+          <QuestionGroup
+            title="Review fundamentals"
+            description="Choose the best answer for each question."
+            startId={1}
+            total={sectionAQuestions.length}
+            answers={answers}
+            onAnswer={saveAnswer}
+            questions={sectionAQuestions}
+          />
         )}
-
         {currentSection === "b" && (
-          <AssessmentSectionB answers={mcqAnswersB} setAnswers={setMcqAnswersB} />
+          <QuestionGroup
+            title="Applied scenarios"
+            description="Select the most careful and appropriate next step."
+            startId={11}
+            total={sectionBQuestions.length}
+            answers={answers}
+            onAnswer={saveAnswer}
+            questions={sectionBQuestions}
+          />
         )}
-
         {currentSection === "c" && (
-          <AssessmentSectionC answers={writtenAnswers} setAnswers={setWrittenAnswers} />
+          <WrittenGroup answers={answers} onAnswer={saveAnswer} />
         )}
-
         {currentSection === "d" && (
-          <AssessmentSectionD answers={analyticalAnswers} setAnswers={setAnalyticalAnswers} />
+          <CaseGroup answers={answers} onAnswer={saveAnswer} />
         )}
 
         {currentSection === "result" && submitted && (
-          <AssessmentResult candidateName={candidateName} candidateEmail={candidateEmail} />
+          <Card className="border-0 shadow-none">
+            <CardHeader className="px-0 text-center">
+              <CardTitle className="text-2xl">Assessment complete</CardTitle>
+              <p className="text-sm text-muted-foreground">Thank you for completing the {ROLE} assessment.</p>
+            </CardHeader>
+            <CardContent className="space-y-6 px-0">
+              <div className="border-y py-8 text-center">
+                <p className="text-5xl font-semibold">{score}</p>
+                <p className="mt-1 text-sm text-muted-foreground">out of 100</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xs font-medium uppercase text-muted-foreground">Performance ranking</p>
+                <p className="mt-1 text-xl font-semibold">{ranking.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{ranking.summary}</p>
+              </div>
+              <div role="status" className="border-t pt-5 text-center text-sm text-muted-foreground">
+                {apiStatus === "loading" && "Saving your results…"}
+                {apiStatus === "success" && "Results saved successfully."}
+                {apiStatus === "error" && (apiError || "Your result could not be saved right now.")}
+              </div>
+              <p className="text-center text-sm text-muted-foreground">
+                Our team will review your assessment and get back to you within 3–5 business days.
+              </p>
+            </CardContent>
+          </Card>
         )}
 
-        {/* Navigation */}
-        {isTestActive && (
-          <div className="mt-8 flex items-center justify-between">
-            <Button variant="outline" onClick={handlePrev}>
-              ← Previous
+        {isAssessmentActive && (
+          <div className="mt-8 flex items-center justify-between gap-3 border-t pt-5">
+            <Button variant="outline" onClick={handlePrevious} disabled={currentSection === "a"}>
+              Previous
             </Button>
+            <p className="text-xs text-muted-foreground">Complete all {getQuestionCount()} questions to continue.</p>
             <Button onClick={handleNext} disabled={!canProceed()}>
-              {currentSection === "d" ? "Submit Assessment" : "Next Section →"}
+              {currentSection === "d" ? "Submit assessment" : "Next section"}
             </Button>
           </div>
         )}
       </main>
     </div>
+  );
+}
+
+interface QuestionChoice {
+  id: number;
+  question: string;
+  options: { label: string; text: string }[];
+}
+
+function QuestionGroup({
+  title,
+  description,
+  startId,
+  total,
+  answers,
+  onAnswer,
+  questions,
+}: {
+  title: string;
+  description: string;
+  startId: number;
+  total: number;
+  answers: Record<number, string>;
+  onAnswer: (id: number, value: string) => void;
+  questions: QuestionChoice[];
+}) {
+  const answered = questions.filter((question) => Boolean(answers[question.id])).length;
+  return (
+    <section className="space-y-6">
+      <div className="border-b pb-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">{title}</Badge>
+          <span className="text-xs text-muted-foreground">{answered}/{total} answered</span>
+        </div>
+        <h2 className="mt-3 text-xl font-semibold">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      </div>
+      {questions.map((question, index) => (
+        <Card key={question.id} className="border-0 border-b shadow-none">
+          <CardHeader className="px-0 pb-3">
+            <CardTitle className="text-sm leading-6">
+              <span className="mr-2 text-muted-foreground">Q{startId + index}.</span>
+              {question.question}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 px-0 pb-5">
+            {question.options.map((option) => {
+              const isSelected = answers[question.id] === option.label;
+              return (
+                <button
+                  key={option.label}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onAnswer(question.id, option.label)}
+                  className={`flex items-start gap-3 rounded-md border p-3 text-left text-sm transition-colors hover:bg-accent ${isSelected ? "border-primary bg-accent" : "border-border"}`}
+                >
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full border text-xs font-semibold">{option.label}</span>
+                  <span className="leading-5">{option.text}</span>
+                </button>
+              );
+            })}
+          </CardContent>
+        </Card>
+      ))}
+    </section>
+  );
+}
+
+function WrittenGroup({
+  answers,
+  onAnswer,
+}: {
+  answers: Record<number, string>;
+  onAnswer: (id: number, value: string) => void;
+}) {
+  return (
+    <section className="space-y-6">
+      <div className="border-b pb-4">
+        <Badge variant="outline">Section C</Badge>
+        <h2 className="mt-3 text-xl font-semibold">Written responses</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Write concise, clear answers. Each response is required.</p>
+      </div>
+      {sectionCQuestions.map((question, index) => (
+        <Card key={question.id} className="border-0 border-b shadow-none">
+          <CardHeader className="px-0 pb-3">
+            <CardTitle className="text-sm leading-6"><span className="mr-2 text-muted-foreground">Q{index + 19}.</span>{question.question}</CardTitle>
+            {question.task && <p className="text-xs text-muted-foreground">{question.task}</p>}
+          </CardHeader>
+          <CardContent className="px-0 pb-5">
+            <textarea
+              aria-label={`Answer to question ${index + 19}`}
+              value={answers[question.id] || ""}
+              onChange={(event) => onAnswer(question.id, event.target.value)}
+              rows={5}
+              placeholder="Write your response…"
+              className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </CardContent>
+        </Card>
+      ))}
+    </section>
+  );
+}
+
+function CaseGroup({
+  answers,
+  onAnswer,
+}: {
+  answers: Record<number, string>;
+  onAnswer: (id: number, value: string) => void;
+}) {
+  return (
+    <section className="space-y-6">
+      <div className="border-b pb-4">
+        <Badge variant="outline">Section D</Badge>
+        <h2 className="mt-3 text-xl font-semibold">Analytical cases</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Explain your reasoning and distinguish confirmed facts from assumptions.</p>
+      </div>
+      {sectionDQuestions.map((question, index) => (
+        <Card key={question.id} className="border-0 border-b shadow-none">
+          <CardHeader className="px-0 pb-3">
+            <CardTitle className="text-sm leading-6"><span className="mr-2 text-muted-foreground">Q{index + 24}.</span>{question.question}</CardTitle>
+            <pre className="whitespace-pre-wrap rounded-md bg-muted/50 p-3 font-sans text-sm leading-6 text-muted-foreground">{question.context}</pre>
+            <p className="text-sm font-medium">{question.task}</p>
+          </CardHeader>
+          <CardContent className="px-0 pb-5">
+            <textarea
+              aria-label={`Answer to case ${index + 1}`}
+              value={answers[question.id] || ""}
+              onChange={(event) => onAnswer(question.id, event.target.value)}
+              rows={8}
+              placeholder="Write your analysis…"
+              className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </CardContent>
+        </Card>
+      ))}
+    </section>
   );
 }

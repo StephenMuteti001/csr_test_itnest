@@ -1,4 +1,4 @@
-export interface MCQQuestion {
+export interface MultipleChoiceQuestion {
   id: number;
   question: string;
   options: { label: string; text: string }[];
@@ -9,216 +9,214 @@ export interface WrittenQuestion {
   id: number;
   question: string;
   task?: string;
-  expectedPoints: string[];
 }
 
-export interface AnalyticalQuestion {
+export interface CaseQuestion {
   id: number;
   question: string;
-  context?: string;
-  task?: string;
-  expectedAnswer?: string;
+  context: string;
+  task: string;
 }
 
-export const sectionAQuestions: MCQQuestion[] = [
+export const sectionAQuestions: MultipleChoiceQuestion[] = [
   {
     id: 1,
-    question: "A high-value client reports an issue that is clearly caused by their own misuse of your platform. What is the BEST response strategy?",
+    question: "A transaction is much larger than the account's usual activity. What should you do first?",
     options: [
-      { label: "A", text: "Immediately correct them and cite policy" },
-      { label: "B", text: "Apologize and offer compensation" },
-      { label: "C", text: "Acknowledge their frustration, clarify facts tactfully, and guide resolution" },
-      { label: "D", text: "Escalate to management" },
+      { label: "A", text: "Conclude that fraud has occurred" },
+      { label: "B", text: "Check the transaction against reliable records and the review procedure" },
+      { label: "C", text: "Delete it to prevent further activity" },
+      { label: "D", text: "Contact the customer using an unverified number" },
     ],
-    answer: "C",
+    answer: "B",
   },
   {
     id: 2,
-    question: "Which metric BEST reflects long-term customer relationship health?",
+    question: "Two operational records show different dates for the same payment. Which is the best next step?",
     options: [
-      { label: "A", text: "Average Handling Time (AHT)" },
-      { label: "B", text: "First Response Time (FRT)" },
-      { label: "C", text: "Customer Satisfaction Score (CSAT)" },
-      { label: "D", text: "Customer Lifetime Value (CLV)" },
-    ],
-    answer: "D",
-  },
-  {
-    id: 3,
-    question: "A customer repeats the same complaint across multiple channels. This MOST likely indicates:",
-    options: [
-      { label: "A", text: "Lack of patience" },
-      { label: "B", text: "System misuse" },
-      { label: "C", text: "Breakdown in resolution ownership" },
-      { label: "D", text: "Poor product design" },
+      { label: "A", text: "Choose the date that appears most often" },
+      { label: "B", text: "Change both records to today's date" },
+      { label: "C", text: "Check the source documents, record the discrepancy, and follow the correction process" },
+      { label: "D", text: "Ignore the difference if the amount matches" },
     ],
     answer: "C",
   },
   {
-    id: 4,
-    question: "When de-escalating an irate customer, what is the MOST critical first step?",
+    id: 3,
+    question: "What makes an investigation note most useful to another reviewer?",
     options: [
-      { label: "A", text: "Offer a refund" },
-      { label: "B", text: "Explain company policy" },
-      { label: "C", text: "Acknowledge emotions" },
-      { label: "D", text: "Transfer to supervisor" },
+      { label: "A", text: "A clear timeline separating observed facts from assumptions" },
+      { label: "B", text: "A brief conclusion without supporting details" },
+      { label: "C", text: "Informal comments about the people involved" },
+      { label: "D", text: "Only the final outcome" },
+    ],
+    answer: "A",
+  },
+  {
+    id: 4,
+    question: "A colleague shares a spreadsheet containing sensitive customer details. How should you handle it?",
+    options: [
+      { label: "A", text: "Forward it to your personal email so you can review it later" },
+      { label: "B", text: "Share it with the whole team for transparency" },
+      { label: "C", text: "Store and share it only through approved channels with people who need access" },
+      { label: "D", text: "Copy the details into an unprotected document" },
     ],
     answer: "C",
   },
   {
     id: 5,
-    question: "Which of the following demonstrates proactive customer service?",
+    question: "Which approach is most appropriate when a review identifies a possible policy breach?",
     options: [
-      { label: "A", text: "Responding quickly to tickets" },
-      { label: "B", text: "Following up after resolution" },
-      { label: "C", text: "Waiting for escalation before action" },
-      { label: "D", text: "Closing tickets immediately" },
+      { label: "A", text: "Follow the escalation procedure and document the evidence objectively" },
+      { label: "B", text: "Accuse the person involved before checking the facts" },
+      { label: "C", text: "Resolve it privately without keeping a record" },
+      { label: "D", text: "Wait until the next annual review" },
     ],
-    answer: "B",
+    answer: "A",
   },
   {
     id: 6,
-    question: "A customer asks for an exception to a strict policy. What should guide your decision MOST?",
+    question: "You notice the same data-entry error across several records. What does this most reasonably suggest?",
     options: [
-      { label: "A", text: "Personal judgment" },
-      { label: "B", text: "Company policy flexibility guidelines" },
-      { label: "C", text: "Customer tone" },
-      { label: "D", text: "Time of request" },
+      { label: "A", text: "The records should be removed" },
+      { label: "B", text: "A pattern worth documenting and checking for a common process cause" },
+      { label: "C", text: "The error was definitely intentional" },
+      { label: "D", text: "The review can be closed without further checks" },
     ],
     answer: "B",
   },
   {
     id: 7,
-    question: "Which situation MOST justifies escalation?",
+    question: "When checking a record, why is it important to use the original source document where available?",
     options: [
-      { label: "A", text: "Customer is slightly dissatisfied" },
-      { label: "B", text: "Issue exceeds agent authority or risk threshold" },
-      { label: "C", text: "Long response time" },
-      { label: "D", text: "Customer asks many questions" },
+      { label: "A", text: "It avoids needing to record your work" },
+      { label: "B", text: "It helps verify the information against its source" },
+      { label: "C", text: "It guarantees there is no fraud" },
+      { label: "D", text: "It allows you to change the source if it looks wrong" },
     ],
     answer: "B",
   },
   {
     id: 8,
-    question: "What is the BEST indicator of poor internal knowledge management?",
+    question: "A review deadline is approaching, but one important fact is still unverified. What should you do?",
     options: [
-      { label: "A", text: "High CSAT" },
-      { label: "B", text: "Frequent agent escalations" },
-      { label: "C", text: "Low ticket volume" },
-      { label: "D", text: "Fast response times" },
+      { label: "A", text: "Mark the review complete to meet the deadline" },
+      { label: "B", text: "State what remains unverified, update the reviewer, and follow the escalation process" },
+      { label: "C", text: "Assume the most likely explanation is correct" },
+      { label: "D", text: "Remove the unresolved item from the report" },
     ],
     answer: "B",
   },
   {
     id: 9,
-    question: 'A customer says: "This always happens with your service." This is an example of:',
+    question: "Which statement is the most objective way to report a discrepancy?",
     options: [
-      { label: "A", text: "Valid data feedback" },
-      { label: "B", text: "Emotional exaggeration" },
-      { label: "C", text: "Product bug" },
-      { label: "D", text: "Escalation trigger" },
+      { label: "A", text: "The operator was clearly careless" },
+      { label: "B", text: "This looks suspicious to me" },
+      { label: "C", text: "The recorded amount differs from the source receipt by Ksh. 4,500" },
+      { label: "D", text: "Someone must have changed the figures" },
     ],
-    answer: "B",
+    answer: "C",
   },
   {
     id: 10,
-    question: "What is the MOST effective way to handle a vague complaint?",
+    question: "You are unsure whether a finding meets the threshold for escalation. What is the best response?",
     options: [
-      { label: "A", text: "Provide general solutions" },
-      { label: "B", text: "Ask targeted clarifying questions" },
-      { label: "C", text: "Escalate immediately" },
-      { label: "D", text: "Close the ticket" },
+      { label: "A", text: "Use the documented criteria and ask your supervisor for guidance if uncertain" },
+      { label: "B", text: "Make a personal judgment and leave no note" },
+      { label: "C", text: "Escalate every record without checking the criteria" },
+      { label: "D", text: "Wait for someone else to notice" },
     ],
-    answer: "B",
+    answer: "A",
   },
 ];
 
-export const sectionBQuestions: MCQQuestion[] = [
+export const sectionBQuestions: MultipleChoiceQuestion[] = [
   {
     id: 11,
-    question: "You discover another agent gave incorrect information to a customer earlier. What do you do?",
+    question: "A daily report lists the same payment twice, but the two entries have different reference numbers. What should you do?",
     options: [
-      { label: "A", text: "Ignore it" },
-      { label: "B", text: "Correct the customer without explanation" },
-      { label: "C", text: "Acknowledge confusion, correct clearly, and rebuild trust" },
-      { label: "D", text: "Blame the previous agent" },
+      { label: "A", text: "Remove one entry immediately" },
+      { label: "B", text: "Compare supporting records and trace both references before recording a finding" },
+      { label: "C", text: "Assume the second entry is fraudulent" },
+      { label: "D", text: "Ignore it because the references differ" },
     ],
-    answer: "C",
+    answer: "B",
   },
   {
     id: 12,
-    question: "A customer threatens to leave your service publicly on social media. What is the BEST action?",
+    question: "A staff member asks you to mark a required check complete before the supporting document arrives. What do you do?",
     options: [
-      { label: "A", text: "Ignore unless they post" },
-      { label: "B", text: "Offer immediate compensation" },
-      { label: "C", text: "Address concern seriously and attempt resolution privately" },
-      { label: "D", text: "Escalate to legal" },
+      { label: "A", text: "Mark it complete to keep work moving" },
+      { label: "B", text: "Record that evidence is pending and explain the next step under the review process" },
+      { label: "C", text: "Ask them to send the document through a personal messaging account" },
+      { label: "D", text: "Close the review without a note" },
     ],
-    answer: "C",
+    answer: "B",
   },
   {
     id: 13,
-    question: "You are handling 5 simultaneous chats. One customer is idle, one is angry, three are normal. Who do you prioritize?",
+    question: "A customer name in a flagged record matches another person's name. No other details match. What is the fairest next step?",
     options: [
-      { label: "A", text: "Idle customer" },
-      { label: "B", text: "Angry customer" },
-      { label: "C", text: "First customer" },
-      { label: "D", text: "Random" },
+      { label: "A", text: "Treat the match as proof of wrongdoing" },
+      { label: "B", text: "Verify using approved identifiers and record only confirmed details" },
+      { label: "C", text: "Share both names with colleagues to ask who seems suspicious" },
+      { label: "D", text: "Close the case without reviewing it" },
     ],
     answer: "B",
   },
   {
     id: 14,
-    question: "A customer requests a feature that doesn't exist. What is the BEST response?",
+    question: "While reconciling a log, you find a missing approval for a routine transaction. What should you do?",
     options: [
-      { label: "A", text: "Say no" },
-      { label: "B", text: "Ignore" },
-      { label: "C", text: "Acknowledge request, explain limitation, log feedback" },
-      { label: "D", text: "Promise future delivery" },
-    ],
-    answer: "C",
-  },
-  {
-    id: 15,
-    question: "A VIP client requests a workaround that violates system integrity. What do you do?",
-    options: [
-      { label: "A", text: "Approve due to status" },
-      { label: "B", text: "Deny bluntly" },
-      { label: "C", text: "Explain risks and offer alternative solutions" },
-      { label: "D", text: "Escalate immediately" },
-    ],
-    answer: "C",
-  },
-  {
-    id: 16,
-    question: "A customer gives a low rating but says the agent was helpful. What does this MOST likely indicate?",
-    options: [
-      { label: "A", text: "Agent failure" },
-      { label: "B", text: "Product or policy issue" },
-      { label: "C", text: "Customer bias" },
-      { label: "D", text: "Random rating" },
+      { label: "A", text: "Add an approval yourself so the record is complete" },
+      { label: "B", text: "Check the approval trail, document what is missing, and follow the agreed process" },
+      { label: "C", text: "Assume verbal approval was given" },
+      { label: "D", text: "Delete the transaction from the log" },
     ],
     answer: "B",
   },
   {
-    id: 17,
-    question: "A colleague consistently underperforms, affecting customer experience. What is the BEST action?",
+    id: 15,
+    question: "A manager asks you to change a finding, but you cannot find evidence supporting the change. What should you do?",
     options: [
-      { label: "A", text: "Ignore" },
-      { label: "B", text: "Report immediately" },
-      { label: "C", text: "Offer support or guidance, then escalate if needed" },
-      { label: "D", text: "Complain publicly" },
+      { label: "A", text: "Change it because the request came from a manager" },
+      { label: "B", text: "Keep the record accurate, ask for supporting evidence, and use the appropriate escalation channel" },
+      { label: "C", text: "Delete the finding and the original notes" },
+      { label: "D", text: "Discuss the request publicly with other teams" },
     ],
-    answer: "C",
+    answer: "B",
+  },
+  {
+    id: 16,
+    question: "A transaction is unusual but supported by complete and valid documentation. What should you conclude?",
+    options: [
+      { label: "A", text: "Document the checks and assess it against the criteria without assuming wrongdoing" },
+      { label: "B", text: "Report it as fraud because it is unusual" },
+      { label: "C", text: "Discard the documentation" },
+      { label: "D", text: "Ignore all future activity on the account" },
+    ],
+    answer: "A",
+  },
+  {
+    id: 17,
+    question: "You find a possible error that may affect several reports due today. How should you prioritize it?",
+    options: [
+      { label: "A", text: "Set it aside until all routine reports are finished" },
+      { label: "B", text: "Assess its impact and deadline, alert the relevant lead, and track follow-up" },
+      { label: "C", text: "Correct every report without preserving the original values" },
+      { label: "D", text: "Send an unverified warning to the whole company" },
+    ],
+    answer: "B",
   },
   {
     id: 18,
-    question: "You notice repeated complaints about the same issue. What should you do?",
+    question: "An evidence file contains personal information unrelated to the review. What should you do?",
     options: [
-      { label: "A", text: "Handle individually" },
-      { label: "B", text: "Escalate as a pattern to relevant teams" },
-      { label: "C", text: "Ignore trend" },
-      { label: "D", text: "Close tickets faster" },
+      { label: "A", text: "Copy all of it into your report for completeness" },
+      { label: "B", text: "Handle it under the data-access rules, limiting use to information relevant to the review" },
+      { label: "C", text: "Share the file with colleagues for a second opinion" },
+      { label: "D", text: "Keep a personal copy in case it is useful later" },
     ],
     answer: "B",
   },
@@ -227,43 +225,44 @@ export const sectionBQuestions: MCQQuestion[] = [
 export const sectionCQuestions: WrittenQuestion[] = [
   {
     id: 19,
-    question: 'A customer writes:\n\n"Your service wasted my time. I want a refund NOW."',
-    task: "Write a response (max 120 words)",
-    expectedPoints: ["Empathy", "Ownership", "Clarification or next step", "Calm tone"],
+    question: "You find a mismatch between a transaction log and a supporting receipt. Describe the steps you would take to verify and document it.",
+    task: "Use a clear, objective sequence of steps.",
   },
   {
     id: 20,
-    question: "Explain how you would handle a situation where the customer is wrong but insisting they are right.",
-    expectedPoints: ["Respectful correction", "Evidence-based explanation", "Tone control", "Avoid confrontation"],
+    question: "How would you organize a spreadsheet-based review of many records so another analyst can check your work?",
+    task: "Mention tracking, source references, and quality checks.",
   },
   {
     id: 21,
-    question: "Describe a system you would use to manage multiple high-priority tickets simultaneously.",
-    expectedPoints: ["Prioritization logic", "Categorization", "Time management", "Escalation criteria"],
+    question: "Describe how you would handle sensitive information discovered during a compliance review.",
+    task: "Explain access, storage, sharing, and professional discretion.",
   },
   {
     id: 22,
-    question: "How would you improve customer experience without increasing operational costs?",
-    expectedPoints: ["Process improvement", "Knowledge base optimization", "Automation", "Training"],
+    question: "A record appears unusual, but you do not yet have enough evidence to explain why. How would you report it fairly?",
+    task: "Separate confirmed facts, open questions, and recommended follow-up.",
   },
   {
     id: 23,
-    question: 'What does "ownership" mean in customer service? Give a practical example.',
-    expectedPoints: ["End-to-end responsibility", "Follow-through", "Accountability"],
+    question: "Tell us how you would manage several review tasks with different deadlines and levels of risk.",
+    task: "Describe how you would prioritize, track, and communicate progress.",
   },
 ];
 
-export const sectionDQuestions: AnalyticalQuestion[] = [
+export const sectionDQuestions: CaseQuestion[] = [
   {
     id: 24,
-    question: "You receive the following tickets at the same time:",
-    context: "• VIP client – system outage\n• New user – onboarding question\n• Angry customer – delayed response\n• Minor bug report\n• Payment failure (multiple users affected)",
-    task: "Rank in order of priority and justify your reasoning.",
+    question: "You are reviewing four items near the end of the workday:",
+    context:
+      "• A high-value transaction has no matching approval record.\n• A routine report contains a small total that differs from its source spreadsheet.\n• Several transactions show the same unexplained reference number.\n• A scheduled low-risk record check is due tomorrow.",
+    task: "Rank these items for follow-up. Explain what you would verify first, what you would document, and when you would escalate.",
   },
   {
     id: 25,
-    question: "Your team's metrics show:",
-    context: "• High CSAT\n• Increasing escalations\n• Repeated complaints",
-    task: "What is the MOST likely root issue and how would you fix it?",
+    question: "A monthly review shows a rise in duplicate entries and missing approvals across several teams:",
+    context:
+      "• Duplicate-entry exceptions: 3 last month, 11 this month\n• Missing approvals: 2 last month, 7 this month\n• No confirmed fraud findings so far\n• A reporting-process change was introduced this month",
+    task: "Describe the patterns you notice, the checks you would perform before reaching a conclusion, and how you would report recommended follow-up.",
   },
 ];
