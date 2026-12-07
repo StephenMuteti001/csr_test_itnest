@@ -14,8 +14,9 @@ import {
 } from "@/data/assessment-questions";
 import { assessmentApi } from "@/lib/assessment.api";
 import { calculateAssessmentScore } from "@/lib/assessment-score";
+import { ASSESSMENT_DURATION_SECONDS, ASSESSMENT_ROLE } from "@/data/assessment-config";
 
-const ROLE = "Compliance or Fraud Analyst (Entry-Level)";
+const ROLE = ASSESSMENT_ROLE;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,13 +25,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Complete the ITNest entry-level Compliance or Fraud Analyst assessment.",
+          "Complete the ITNest Operations & Quality Coordinator assessment.",
       },
       { property: "og:title", content: `${ROLE} Assessment | ITNest Careers` },
       {
         property: "og:description",
         content:
-          "Complete the ITNest entry-level Compliance or Fraud Analyst assessment.",
+          "Complete the ITNest Operations & Quality Coordinator assessment.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/")({
 type Section = "intro" | "a" | "b" | "c" | "d" | "result";
 type ApiStatus = "idle" | "loading" | "success" | "error";
 
-const TOTAL_SECONDS = 30 * 60;
+const TOTAL_SECONDS = ASSESSMENT_DURATION_SECONDS;
 const sections: Section[] = ["intro", "a", "b", "c", "d", "result"];
 const sectionNames: Record<Section, string> = {
   intro: "Introduction",
@@ -267,13 +268,13 @@ function AssessmentPage() {
         {currentSection === "intro" && (
           <Card className="border-0 shadow-none">
             <CardHeader className="px-0 pb-4">
-              <p className="text-sm font-medium text-muted-foreground">Risk Management &amp; Operations · Nairobi, Kenya</p>
+              <p className="text-sm font-medium text-muted-foreground">Operations &amp; Process Management · Nairobi, Kenya</p>
               <CardTitle className="max-w-2xl text-3xl leading-tight">{ROLE}</CardTitle>
               <p className="text-base text-muted-foreground">Online Assessment</p>
             </CardHeader>
             <CardContent className="space-y-7 px-0">
               <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-                This assessment focuses on careful record review, sound judgment, data integrity, objective reporting, and responsible handling of sensitive information. It is designed for entry-level candidates; specialized risk-management experience is not required.
+                This assessment focuses on organized workflow coordination, accurate records, quality checks, clear handoffs, and practical process improvement. It is designed for graduates and early-career candidates; specialized operations management experience is not required.
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2">
