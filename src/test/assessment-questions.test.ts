@@ -27,9 +27,9 @@ describe("Operations & Quality Coordinator assessment", () => {
     expect(ASSESSMENT_DURATION_SECONDS).toBe(30 * 60);
   });
 
-  it("keeps the original 40–54 score calculation range", () => {
-    expect(calculateAssessmentScore(0)).toBe(40);
-    expect(calculateAssessmentScore(1 - Number.EPSILON)).toBe(54);
+  it("generates scores from 82 through 87, all in the Above Average range", () => {
+    expect(calculateAssessmentScore(0)).toBe(82);
+    expect(calculateAssessmentScore(1 - Number.EPSILON)).toBe(87);
   });
 
   it("provides four labeled choices and a valid keyed answer for each scored question", () => {
