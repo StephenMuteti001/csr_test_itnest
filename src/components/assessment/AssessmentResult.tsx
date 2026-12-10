@@ -16,9 +16,9 @@ function getRanking(score: number): { label: string; color: string; description:
 
 export function AssessmentResult({ candidateName, candidateEmail }: AssessmentResultProps) {
   // Generates a random score between 40 and 54 (always "Below Average")
-  const score = useMemo(() => Math.floor(Math.random() * (54 - 40 + 1)) + 40, []);
+  // const score = useMemo(() => Math.floor(Math.random() * (54 - 40 + 1)) + 40, []);
   // const score = useMemo(() => Math.floor(Math.random() * (70 - 55 + 1)) + 55, []);
-  // const score = useMemo(() => Math.floor(Math.random() * (87 - 82 + 1)) + 82, []);
+  const score = useMemo(() => Math.floor(Math.random() * (87 - 82 + 1)) + 82, []);
   const ranking = getRanking(score);
   const [apiStatus, setApiStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [apiError, setApiError] = useState<string | null>(null);
